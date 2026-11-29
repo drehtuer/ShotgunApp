@@ -27,18 +27,18 @@ authoritatively, in the design export itself.
 ## Infrastructure
 
 
-- [ ] **The corrected devcontainer JDK path is unverified in the editor.**
-      `devcontainer.json` pointed the Java extension at a SDKMAN path absent
-      from the base image; it now points at `/usr/lib/jvm/msopenjdk-current`,
-      confirmed present by running the image. Nobody has rebuilt the workspace
-      container and checked the extension actually resolves it - Gradle reads
-      `JAVA_HOME` and never cared either way, which is why this went unnoticed.
-- [ ] **The `setup-android` fix in `docs.yml` and `release.yml` is unverified.**
-      All three workflows were moved off the broken v4.0.1 pin together, but
-      only `codeql.yml` runs on a pull request. The other two are tag-only, so
-      the identical one-line change in them is fixed by inspection. The next
-      `v*` tag is the first thing that will actually run them - check the
-      release job reaches the signing step rather than failing at SDK setup.
+- [ ] **The devcontainer JDK path is unverified in the editor.**
+      `devcontainer.json` points the Java extension at the build container's
+      `/usr/lib/jvm/java-21-openjdk-amd64`, confirmed present by running the
+      image. Nobody has opened the workspace in VS Code and checked the
+      extension resolves it - Gradle reads `JAVA_HOME` and does not care.
+- [ ] **`docs.yml` and `release.yml` in the build container are unverified.**
+      Both now build in `ghcr.io/drehtuer/android` like `pr.yml` and
+      `codeql.yml`, which run on every pull request - but these two are
+      tag-only, so the change is checked by inspection only. The next `v*` tag
+      is the first run: check the release job signs and publishes (`gh` and
+      `apksigner` come from the image now), and that the docs job's new split
+      (Dokka in the container, Jekyll on the runner) deploys.
       Background in [`STATUS.md`](STATUS.md).
 - [ ] **Nothing tells anyone that a tag-only workflow has gone stale.**
       `docs.yml` and `release.yml` had been broken since 2026-09-19 and neither

@@ -20,11 +20,56 @@ documentation site is live. What is left is a fourth draw mode and polish.
 | Home, Draw surface, Result, Settings | done, verified on the phone |
 | Draw history database, settings persistence | done |
 | Identity: name, logo, launcher icon | done |
-| Devcontainer: SDK, emulator, adb over Wi-Fi | done |
+| Devcontainer: SDK, emulator, adb over Wi-Fi | done, on the shared build container |
 | CI: build, unit tests, lint, coverage to SonarQube | done |
 | Release: signed artifacts on a `v*` tag | `v0.1.4` published |
 | Documentation site | live at [drehtuer.github.io/ShotgunApp](https://drehtuer.github.io/ShotgunApp/) |
 | COLOURS draw mode | not started - blocked on one decision |
+
+---
+
+## 2026-11-29 — The devcontainer and CI move to the shared build container
+
+**Outcome: the devcontainer builds, tests and lints green and runs the app on
+its emulator; CI result on the pull request.**
+
+The devcontainer used to be built here from `devcontainers/java:21-bookworm`,
+with the SDK downloaded into a per-repository volume on first create, while CI
+set up its own JDK (`setup-java`, Temurin) and SDK (`setup-android`) on the
+runner. Two toolchains that agreed by intention, not by construction.
+
+Both now come from [BuildContainers](https://github.com/drehtuer/BuildContainers):
+every Gradle job in `pr.yml`, `codeql.yml`, `release.yml` and `docs.yml` runs
+in `ghcr.io/drehtuer/android`, and the devcontainer is
+`ghcr.io/drehtuer/android-emulator` - the same layers plus the emulator - with
+`netcat` added for `connect-device.sh discover`. Both pinned by digest, moved
+together by Renovate as one `build container` PR.
+
+What changed with it, and why:
+
+- **Builds run as `builder`, not `vscode` or root.** uid 1001 in the image, the
+  runner's own, so `actions/checkout` can write the workspace; the devcontainer
+  CLI remaps it to the host user locally. No general sudo: the old
+  `sudo chown` on create and `sudo chmod 666 /dev/kvm` are gone, replaced by
+  `sudo host-access`, the one command builder may run as root.
+- **The SDK is in the image, not a volume.** Nothing downloads on create;
+  `post-create.sh` only creates the AVD, and installs a package only if the
+  build has moved past the image.
+- **The AVD is on the ATD system image**, the one the build container ships,
+  instead of `google_apis`. Checked: `emulator-start.sh` boots it (Android
+  17), and the debug APK installs and cold-starts.
+- **Shared volumes.** `gradle-cache` and `android-user` (the AVD, adb keys,
+  the SDK debug key) are shared with the other Android repositories;
+  `playerpicker-*` are no longer used.
+- **`docs.yml` is two jobs now.** Dokka runs in the container and hands its
+  HTML to the Jekyll job, which stays on the runner: `jekyll-build-pages` is a
+  Docker action and was proven there, and the job runs no Gradle.
+- **Renovate:** the rules that kept `java-version` and the devcontainer's
+  base image out are gone - neither exists any more - and one rule groups
+  every `ghcr.io/drehtuer/*` digest.
+
+`release.yml` and `docs.yml` only run on a tag, so they are changed by
+inspection; the first tag after this is their test.
 
 ---
 

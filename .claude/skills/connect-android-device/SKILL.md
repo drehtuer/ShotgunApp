@@ -81,7 +81,9 @@ adb shell am start -n de.drehtuer.shotgun/.MainActivity
 
 If Gradle fails with *"does not provide the required capabilities:
 [JAVA_COMPILER]"*, there is a JRE but no JDK - you are probably outside the
-devcontainer. See `docs/build-environment.md`. A previously built APK is a
+devcontainer. From the host, run Gradle through it:
+`devcontainer exec --workspace-folder . ./gradlew installDebug`. See
+`docs/build-environment.md`. A previously built APK is a
 usable fallback when the tree has not changed since:
 
 ```bash
