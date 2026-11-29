@@ -1,6 +1,11 @@
 name: PR
 
 # Builds the app, then runs the static checks and unit tests against it.
+#
+# Every job runs in the shared build container (ghcr.io/drehtuer/android, see
+# docs/build-environment.md#ci), the same toolchain as the devcontainer, so a
+# red job reproduces locally. Renovate moves this digest and the
+# devcontainer's together.
 on:
   # Every pull request, whatever its base. Stacked PRs are based on the branch
   # below them rather than on main, and a base filter would leave each one in
@@ -21,14 +26,15 @@ jobs:
   build:
     name: Build
     runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/drehtuer/android:latest@sha256:bb40dd3da627c901231473110385d357cda3fe8ed7f3a108c7dfb4d2df5d3e07
+    env:
+      # Java takes user.home from /etc/passwd (/home/builder), not from the
+      # job's HOME (/github/home), so Gradle would use a directory
+      # setup-gradle does not cache. Naming it makes the two agree.
+      GRADLE_USER_HOME: /home/builder/.gradle
     steps:
       - uses: actions/checkout@v7
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: '21'
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
@@ -71,6 +77,13 @@ jobs:
   test:
     name: Unit tests
     runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/drehtuer/android:latest@sha256:bb40dd3da627c901231473110385d357cda3fe8ed7f3a108c7dfb4d2df5d3e07
+    env:
+      # Java takes user.home from /etc/passwd (/home/builder), not from the
+      # job's HOME (/github/home), so Gradle would use a directory
+      # setup-gradle does not cache. Naming it makes the two agree.
+      GRADLE_USER_HOME: /home/builder/.gradle
     needs: build
     steps:
       # Full history, not the default single commit: SonarQube reads git blame
@@ -79,12 +92,6 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: '21'
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
@@ -144,15 +151,16 @@ jobs:
   lint:
     name: Static analysis
     runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/drehtuer/android:latest@sha256:bb40dd3da627c901231473110385d357cda3fe8ed7f3a108c7dfb4d2df5d3e07
+    env:
+      # Java takes user.home from /etc/passwd (/home/builder), not from the
+      # job's HOME (/github/home), so Gradle would use a directory
+      # setup-gradle does not cache. Naming it makes the two agree.
+      GRADLE_USER_HOME: /home/builder/.gradle
     needs: build
     steps:
       - uses: actions/checkout@v7
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: '21'
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1

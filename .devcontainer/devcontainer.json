@@ -1,31 +1,28 @@
 {
   "name": "Player Picker (Android)",
+  // The shared android-emulator image plus netcat; see the Dockerfile.
   "build": { "dockerfile": "Dockerfile" },
 
-  // /dev/kvm gives the emulator hardware acceleration. Bridge networking is
-  // kept (not host) because `adb connect <phone-ip>:5555` is an outbound
-  // connection and works fine through NAT.
+  // /dev/kvm gives the emulator hardware acceleration; `sudo host-access`
+  // (below) puts builder into the device's group. Bridge networking is kept
+  // (not host) because `adb connect <phone-ip>:5555` is an outbound connection
+  // and works fine through NAT.
   "runArgs": ["--device=/dev/kvm"],
 
-  "remoteUser": "vscode",
-  "containerEnv": {
-    "ANDROID_HOME": "/opt/android-sdk",
-    "ANDROID_SDK_ROOT": "/opt/android-sdk",
-    "ANDROID_AVD_HOME": "/opt/android-sdk/.avd",
-    "GRADLE_USER_HOME": "/home/vscode/.gradle"
-  },
+  // The build user of the shared images. The devcontainer CLI gives it the
+  // host user's UID, so files in the workspace stay yours.
+  "remoteUser": "builder",
 
-  // Named volumes: SDK packages, the Gradle cache and ~/.android (which holds
-  // the debug keystore) survive image rebuilds. Keeping the keystore matters -
-  // a regenerated one makes `installDebug` fail with a signature mismatch.
+  // The volumes every Android repository shares (BuildContainers README):
+  // the Gradle cache, and ~/.android with the AVD and the SDK's debug key.
+  // The SDK itself is in the image now, so it needs no volume.
   "mounts": [
-    "source=playerpicker-android-sdk,target=/opt/android-sdk,type=volume",
-    "source=playerpicker-gradle,target=/home/vscode/.gradle,type=volume",
-    "source=playerpicker-dotandroid,target=/home/vscode/.android,type=volume"
+    "source=gradle-cache,target=/home/builder/.gradle,type=volume",
+    "source=android-user,target=/home/builder/.android,type=volume"
   ],
 
-  "onCreateCommand": "sudo chown -R vscode:vscode /opt/android-sdk /home/vscode/.gradle /home/vscode/.android",
   "postCreateCommand": "bash .devcontainer/post-create.sh",
+  "postStartCommand": "sudo host-access",
 
   "customizations": {
     "vscode": {
@@ -35,11 +32,10 @@
         "mathiasfrohlich.Kotlin"
       ],
       "settings": {
-        // The base image's JDK. It is NOT under /usr/local/sdkman - that path
-        // belongs to an older base image and silently leaves the extension
-        // with no JDK, while Gradle (which reads JAVA_HOME) still works.
+        // The image's JDK (Ubuntu's openjdk-21-jdk). Gradle reads JAVA_HOME,
+        // the Java extension only this.
         "java.configuration.runtimes": [
-          { "name": "JavaSE-21", "path": "/usr/lib/jvm/msopenjdk-current", "default": true }
+          { "name": "JavaSE-21", "path": "/usr/lib/jvm/java-21-openjdk-amd64", "default": true }
         ]
       }
     }

@@ -26,31 +26,58 @@ The move to AGP 9 was not cosmetic: current AndroidX (`navigation-compose`
 project at all.
 
 Versions are pinned in [`gradle/libs.versions.toml`](https://github.com/drehtuer/ShotgunApp/blob/main/gradle/libs.versions.toml).
-Keep `.devcontainer/post-create.sh` in step with it - it installs the matching
-SDK packages.
+The JDK and the SDK packages come with the shared build container (below).
+When `compileSdk` or the build-tools move, the image has to have them - its
+package list is in [BuildContainers](https://github.com/drehtuer/BuildContainers/blob/main/images/android/Dockerfile) -
+and `COMPILE_SDK`/`BUILD_TOOLS` in `.devcontainer/post-create.sh` move too:
+that script installs whatever the image lacks, so a bump still builds in the
+devcontainer before the image catches up.
 
 ## Devcontainer (recommended)
 
-The repo ships a devcontainer with the SDK, an emulator and `platform-tools`.
-Open the folder in VS Code and **Reopen in Container**.
+The devcontainer and CI build in the same **shared build container** from
+[BuildContainers](https://github.com/drehtuer/BuildContainers), which every
+Android repository here uses:
 
-The first create downloads ~1–2 GB of SDK packages. They land in named volumes,
-so later rebuilds are fast:
+| Where | Image | Holds |
+| --- | --- | --- |
+| CI (every Gradle job) | `ghcr.io/drehtuer/android` | JDK 21, SDK platforms 37.x, build-tools 36/37, platform-tools |
+| devcontainer | `ghcr.io/drehtuer/android-emulator`, plus `netcat` ([`.devcontainer/Dockerfile`](https://github.com/drehtuer/ShotgunApp/blob/main/.devcontainer/Dockerfile)) | the same layers, plus the emulator and an API 37 ATD system image |
+
+The devcontainer image *starts from* the CI one, so the toolchain is
+byte-for-byte the same: **a red CI job reproduces here.** Both are pinned by
+digest, and Renovate moves the two digests together in one pull request
+(`build container`) after the images' weekly rebuild.
+
+Open the folder in VS Code and **Reopen in Container**. Nothing is downloaded
+on create: the SDK is in the image. `post-create.sh` only creates the AVD and
+installs an SDK package if the build has moved past the image.
+
+Builds run as the user **`builder`**, never as root. The devcontainer CLI gives
+it your UID, so files in the workspace stay yours. It has no general sudo, only
+`sudo host-access`, which the devcontainer runs on start to put it into the
+group of `/dev/kvm` - the device arrives owned by a host group the container
+does not know, and without write access the emulator refuses x86_64 images.
+
+Two named volumes are **shared with the other Android repositories**:
 
 | Volume | Holds | Why it is a volume |
 | --- | --- | --- |
-| `shotgun-android-sdk` | SDK packages + AVDs | avoids re-downloading |
-| `shotgun-gradle` | Gradle cache | avoids re-resolving |
-| `shotgun-dotandroid` | `~/.android` | **the debug keystore** |
+| `gradle-cache` | Gradle cache, wrappers | avoids re-resolving, across all the apps |
+| `android-user` | `~/.android`: the AVD, adb keys, **the SDK's debug keystore** | survives a rebuild |
 
-That last one matters more than it looks: a regenerated debug keystore makes
+The debug keystore matters more than it looks: a regenerated one makes
 `installDebug` fail with `INSTALL_FAILED_UPDATE_INCOMPATIBLE` until you
-uninstall the app from the device by hand.
+uninstall the app from the device by hand. This only concerns the SDK's
+fallback key - builds signed with the dev key from `keystore/` (see
+[Signing](#signing)) are unaffected. The old per-repository volumes
+(`playerpicker-android-sdk`, `playerpicker-gradle`, `playerpicker-dotandroid`)
+are no longer used; copy `debug.keystore` out of `playerpicker-dotandroid`
+into `android-user` first if a phone has a build signed with it.
 
-`/dev/kvm` is passed through for emulator acceleration, and `post-create.sh`
-opens its permissions - it arrives owned by a host group that does not exist
-inside the container, and without write access the emulator refuses to start
-x86_64 images at all.
+With two devcontainers open at once, note that Gradle's lock handoff does not
+cross containers: an idle daemon in one can make a build in the other wait on
+the shared cache. `./gradlew --stop` in the other one frees it.
 
 Networking is left on the default **bridge**, not host. `adb connect` is an
 outbound connection, so Wi-Fi debugging to a phone on the LAN works through NAT
@@ -75,37 +102,27 @@ Failed to calculate the value of task ':app:compileDebugJavaWithJavac'
 
 The give-away is that `java -version` works while `javac -version` is missing.
 On Debian/Ubuntu the `openjdk-21-jre` package alone does this; install
-`openjdk-21-jdk`. Inside the devcontainer this cannot happen - the base image
-ships a full JDK at `/usr/lib/jvm/msopenjdk-current`, and the Dockerfile asserts
-`javac` is present so a base-image change that dropped it would fail the image
-build rather than the first Gradle run.
+`openjdk-21-jdk`. Inside the devcontainer this cannot happen: the build
+container ships Ubuntu's full `openjdk-21-jdk` at
+`/usr/lib/jvm/java-21-openjdk-amd64`.
 
-#### Building in the devcontainer image, from outside the devcontainer
+#### Building in the devcontainer from the host
 
-A host with no JDK can still build by running Gradle inside the image the
-devcontainer is built from, against the same named volumes, so nothing is
-downloaded twice:
+A host with no JDK - or a tool running on the host, such as Claude Code -
+builds through the [devcontainer CLI](https://github.com/devcontainers/cli),
+which applies `devcontainer.json`: the same image, the shared volumes, the UID
+mapping and `host-access`:
 
 ```bash
-docker run --rm --user "$(id -u):$(id -g)" \
-  -e HOME=/tmp/home -e GRADLE_USER_HOME=/home/vscode/.gradle \
-  -v "$PWD":/work -w /work \
-  -v playerpicker-android-sdk:/opt/android-sdk \
-  -v playerpicker-gradle:/home/vscode/.gradle \
-  shotgun-dev:latest bash -lc 'mkdir -p /tmp/home && ./gradlew assembleDebug lint'
+npm install -g @devcontainers/cli                  # once
+devcontainer up   --workspace-folder .             # start, or reuse, the container
+devcontainer exec --workspace-folder . ./gradlew assembleDebug lint
 ```
 
-Two details, both of which fail confusingly if missed:
-
-- **Run as the host uid, not the image's `vscode`.** The volumes were created by
-  the devcontainer bind, so their contents belong to the *host* user. Running as
-  `vscode` (uid 1000) dies with `Could not create parent directory for lock file
-  /home/vscode/.gradle/wrapper/...` before Gradle starts.
-- **`HOME` must point somewhere writable** for that uid, and
-  `GRADLE_USER_HOME` at the volume - otherwise Gradle re-downloads its
-  distribution and every dependency into a home directory it does not own.
-
-It builds and runs the unit tests; it cannot install or talk to a device.
+A plain `docker run` of the image works too, but runs as uid 1001 - the CI
+runner's - so the build output in your checkout would end up owned by a user
+that does not exist on the host. See the
+[BuildContainers README](https://github.com/drehtuer/BuildContainers#building-from-the-host).
 
 ## Building
 
@@ -497,9 +514,13 @@ that API accepts only `coverage`, and the two numbers worth showing separately -
 adb devices                              # confirm it attached
 ```
 
-The AVD is a **`pixel_9a` profile on an API 37 image**. The target phone is a
-Pixel 10a, which has no profile in the emulator's device catalogue yet, so
-`pixel_9a` is the closest hardware match - the API level matches exactly.
+The AVD is a **`pixel_9a` profile on the API 37 ATD image** - the
+automated-test image the build container ships: no Play Store and no launcher,
+made to run headless, which is how `emulator-start.sh` runs it. The target
+phone is a Pixel 10a, which has no profile in the emulator's device catalogue
+yet, so `pixel_9a` is the closest hardware match - the API level matches
+exactly. `post-create.sh` creates it in `~/.android/avd`, and replaces one made
+from the `google_apis` image the old devcontainer installed.
 
 Useful while checking a change:
 
@@ -566,6 +587,17 @@ adb -s <serial> install -r app/build/outputs/apk/debug/Shotgun-debug-*.apk
 | [`release.yml`](https://github.com/drehtuer/ShotgunApp/blob/main/.github/workflows/release.yml) | **a `v*` tag only** | builds and signs the release APK and AAB, drafts the release with them, then publishes it |
 | [`docs.yml`](https://github.com/drehtuer/ShotgunApp/blob/main/.github/workflows/docs.yml) | **a `v*` tag only**, manual | builds the Pages site with Jekyll plus Dokka, and deploys it |
 | [`codeql.yml`](https://github.com/drehtuer/ShotgunApp/blob/main/.github/workflows/codeql.yml) | any PR, push to `main`, weekly | CodeQL over the Kotlin sources and the workflows |
+
+**Every job that runs Gradle runs in the build container**
+(`container: ghcr.io/drehtuer/android@sha256:…`), as builder: the same JDK and
+SDK as the devcontainer, so there is no `setup-java` or `setup-android` step
+left to drift from it. `setup-gradle` still caches Gradle - but only because
+each container job sets `GRADLE_USER_HOME: /home/builder/.gradle`. Java takes
+`user.home` from `/etc/passwd` (`/home/builder`), not from the job's `HOME`
+(`/github/home`), so without it Gradle and `setup-gradle` would use different
+directories and the cache would never be restored. The two exceptions run nothing of the app's: Jekyll in `docs.yml`
+(GitHub's own Docker action, on the runner, after Dokka ran in the container)
+and the Pages deploy.
 
 Releases are cut by tagging. Nothing in `release.yml` runs for ordinary pushes
 or pull requests:
@@ -696,16 +728,16 @@ serve it from that path rather than opening the files directly.
 | `The 'org.jetbrains.kotlin.android' plugin is no longer required` | Someone re-added the plugin. Remove it. |
 | `NoClassDefFoundError: ProjectTypeBinding` on any task | Gradle is older than 9. Use the wrapper. |
 | `requires ... compile against version 37 or later` | `compileSdk` was lowered, or AndroidX was bumped past the toolchain. |
-| `requires ... compile against version 37.1 or later` / `:app is currently compiled against android-37.0` | An AndroidX library needs a newer *minor* API level. Raise `minorApiLevel` in `compileSdk { version = release(37) { ... } }` - `compileSdk = 37` means 37.0 - and `COMPILE_SDK` in `post-create.sh` with it. targetSdk does not change. |
+| `requires ... compile against version 37.1 or later` / `:app is currently compiled against android-37.0` | An AndroidX library needs a newer *minor* API level. Raise `minorApiLevel` in `compileSdk { version = release(37) { ... } }` - `compileSdk = 37` means 37.0 - and `COMPILE_SDK` in `post-create.sh` with it. CI needs the platform in the build container: add it to BuildContainers' `ANDROID_PACKAGES`. targetSdk does not change. |
 | `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | Debug keystore changed. `adb uninstall de.drehtuer.shotgun`, then reinstall. |
-| `x86_64 emulation currently requires hardware acceleration` | `/dev/kvm` missing or not writable. |
-| Emulator says `Unknown AVD name` | `ANDROID_AVD_HOME` is not set; the AVD lives in the SDK volume. |
+| `x86_64 emulation currently requires hardware acceleration` | `/dev/kvm` missing or not writable. Run `sudo host-access` and open a new shell. |
+| Emulator says `Unknown AVD name` | The AVD is not in `~/.android/avd` (the `android-user` volume). Run `.devcontainer/post-create.sh`. |
 | `does not provide the required capabilities: [JAVA_COMPILER]` | A JRE, not a JDK. Install `openjdk-21-jdk`, or build inside the devcontainer. |
 | `failed to connect to '<ip>:5555'` | Android 11+ picks a random connect port. `connect-device.sh discover <ip>`. |
 | Device stuck `offline` after pairing | Connected to the pairing port. Disconnect it and use the Wireless debugging port. |
 | `adb mdns services` lists nothing | Expected under bridge networking; mDNS does not cross the NAT. Use `discover`. |
 | CI: lint fails in ~20s with no report; log shows `Received status code 429` | Maven Central rate-limited a download, usually a large new artifact fetched by two jobs at once. Not a lint finding. See [Download retries](#download-retries); re-run the job. |
-| CI: `Warning: Failed to find package 'tools'`, then `sdkmanager` exits 1 | `android-actions/setup-android` older than v4.0.2. Google removed the obsolete `tools` package from the SDK repository; the action still asked for it. Merge Renovate's bump. |
+| CI: `Permission denied` writing into the workspace or `$HOME` | The job's image is not one of the build containers, or sets a different user. They run as builder, uid 1001 - the runner's own - which is what makes the workspace writable. |
 
 ## The design export
 
@@ -825,13 +857,14 @@ per-artifact PR could not pass CI on its own.
 
 Renovate runs on Monday mornings (Europe/Berlin) and keeps at most five update
 PRs open, two new ones an hour. Every PR runs three jobs against Maven Central,
-and six at once got a 429 (see [Download retries](#download-retries)). Three
-more exclusions are deliberate. The `java-version: 21` in the workflows is the
-toolchain, not a pin that rots, and moves by hand. `.github/workflows/claude-review.yml` is written by
+and six at once got a 429 (see [Download retries](#download-retries)). Two
+more rules are deliberate. `.github/workflows/claude-review.yml` is written by
 the ansible-github playbook, which reverts any edit, so its actions are raised
-in that playbook's template. The devcontainer base image is a rolling tag that
-already gets patches on rebuild, so the only PR Renovate could open there is a
-new JDK or Debian release. The [Dependency Dashboard](https://github.com/drehtuer/ShotgunApp/issues?q=is%3Aissue+%22Dependency+Dashboard%22)
+in that playbook's template. The build container digests - the devcontainer's
+`FROM` and every workflow's `container:` - are **one** PR, `build container`:
+they must move together, or the devcontainer and CI stop being the same
+toolchain. The JDK is no longer a workflow input at all; it moves with the
+image. The [Dependency Dashboard](https://github.com/drehtuer/ShotgunApp/issues?q=is%3Aissue+%22Dependency+Dashboard%22)
 issue lists everything pending and everything skipped.
 
 **CodeQL scans the workflows as well as the Kotlin.** The workflows hold the

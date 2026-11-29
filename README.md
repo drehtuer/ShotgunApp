@@ -73,10 +73,13 @@ Modernist rules that the theme encodes: **zero corner radius**, **2px rules**
 
 ## Development
 
-The repo ships a devcontainer with the Android SDK, an emulator and
-`platform-tools`. Open the folder in VS Code and *Reopen in Container*; the
-first create downloads the SDK packages (~1–2 GB) into a named volume, so later
-rebuilds are fast.
+The repo ships a devcontainer built on the shared
+[build container](https://github.com/drehtuer/BuildContainers) - JDK 21, the
+Android SDK, an emulator and `platform-tools` - the same toolchain CI builds
+with, so a red CI job reproduces locally. Open the folder in VS Code and
+*Reopen in Container*; nothing is downloaded on create. From the host, build
+through it with `devcontainer exec --workspace-folder . ./gradlew assembleDebug`
+([details](docs/build-environment.md#building-in-the-devcontainer-from-the-host)).
 
 ```bash
 ./gradlew assembleDebug          # debug build: debuggable, unminified
@@ -102,7 +105,8 @@ The AVD targets **API 37 (Android 17)** on a `pixel_9a` profile, matching the
 target phone's OS version. The Pixel 10a has no profile in the emulator's device
 catalogue yet, so `pixel_9a` is the closest hardware match.
 
-The container gets `/dev/kvm` for hardware acceleration.
+The container gets `/dev/kvm` for hardware acceleration; `sudo host-access`
+(run on start) gives the build user access to it.
 
 ### A real device over Wi-Fi
 
