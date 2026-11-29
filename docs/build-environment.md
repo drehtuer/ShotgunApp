@@ -705,7 +705,7 @@ serve it from that path rather than opening the files directly.
 | Device stuck `offline` after pairing | Connected to the pairing port. Disconnect it and use the Wireless debugging port. |
 | `adb mdns services` lists nothing | Expected under bridge networking; mDNS does not cross the NAT. Use `discover`. |
 | CI: lint fails in ~20s with no report; log shows `Received status code 429` | Maven Central rate-limited a download, usually a large new artifact fetched by two jobs at once. Not a lint finding. See [Download retries](#download-retries); re-run the job. |
-| CI: `Warning: Failed to find package 'tools'`, then `sdkmanager` exits 1 | `android-actions/setup-android` older than v4.0.2. Google removed the obsolete `tools` package from the SDK repository; the action still asked for it. Merge Dependabot's bump. |
+| CI: `Warning: Failed to find package 'tools'`, then `sdkmanager` exits 1 | `android-actions/setup-android` older than v4.0.2. Google removed the obsolete `tools` package from the SDK repository; the action still asked for it. Merge Renovate's bump. |
 
 ## The design export
 
@@ -764,11 +764,13 @@ no login and no network.
 | Piece | Where |
 | --- | --- |
 | Policy, scope, how to report | [`SECURITY.md`](https://github.com/drehtuer/ShotgunApp/blob/main/SECURITY.md) |
-| Dependency updates | [`.github/dependabot.yml`](https://github.com/drehtuer/ShotgunApp/blob/main/.github/dependabot.yml) |
+| Dependency updates | [`renovate.json5`](https://github.com/drehtuer/ShotgunApp/blob/main/renovate.json5), run by the Renovate GitHub app |
 | Code scanning | [`.github/workflows/codeql.yml`](https://github.com/drehtuer/ShotgunApp/blob/main/.github/workflows/codeql.yml) |
 
 Repository settings, all on: private vulnerability reporting, Dependabot alerts
-and security updates, secret scanning with push protection.
+and security updates, secret scanning with push protection. Routine version
+updates are Renovate's; Dependabot is left only the alerts and the security
+fixes, which are repository settings rather than a file.
 
 ### Workflow hardening
 
@@ -781,7 +783,7 @@ uses: gradle/actions/setup-gradle@9c971963bec38e04b3d30dcc455b5382be2fdbfb # v6.
 
 A tag is a moving pointer that the action's owner can repoint at any commit, so
 `@v6` is a standing instruction to run whatever that account publishes next. A
-SHA cannot move. Dependabot updates these in place - it rewrites both the SHA
+SHA cannot move. Renovate updates these in place - it rewrites both the SHA
 and the comment - so pinning costs nothing in maintenance. `actions/*` and
 `github/*` are left on tags: they are GitHub's own, published from the same
 platform that runs them.
@@ -793,7 +795,7 @@ broken version just as firmly as a good one.** Google removed the obsolete
 that step. Upstream fixed it in v4.0.2 within two days, and Dependabot raised
 the bump - but the pin meant the repository stayed broken until that pull
 request was merged, where `@v4` would have healed itself. The lesson is not to
-stop pinning; it is that **a red Dependabot PR against a pinned action is the
+stop pinning; it is that **a red update PR against a pinned action is the
 fix, not noise**, and leaving it open leaves CI broken.
 
 **Write permissions are granted per job, not per workflow.** `docs.yml` is the
@@ -805,18 +807,32 @@ able to publish.
 **Dependency verification is deliberately not used.** Gradle can checksum every
 artifact through `gradle/verification-metadata.xml`, and SonarQube asks for it.
 Generating it here produces 3,745 lines covering 536 components - and any
-dependency change invalidates it. Dependabot cannot regenerate it, so every
-weekly Gradle pull request would fail until someone regenerated the file by
-hand and pushed it, which is exactly the automation `dependabot.yml` is built
-around. Recorded as a decision on [`TODO.md`](TODO.md) rather than taken
-quietly.
+dependency change invalidates it. Dependabot could not regenerate it, which
+is why it was left out. Renovate can: when the file exists it runs
+`./gradlew --write-verification-metadata sha256 dependencies` on its branch.
+Whether that task resolves every configuration the build uses - lint and the
+unit-test classpath included - is unverified, and a miss would still turn the
+PR red. Still open on [`TODO.md`](TODO.md) rather than decided quietly.
 
-**Dependabot deliberately does not raise AGP or the Gradle wrapper.** They move
-together with `compileSdk` and the Kotlin version - and AGP 9 removed the
-`kotlin-android` plugin - so an automated bump breaks the build rather than
-updating it. Those are raised by hand, against the notes above. AndroidX and
-Compose artifacts are **grouped** into one PR each, because they are released in
-step and a per-artifact PR could not pass CI on its own.
+**Renovate deliberately does not raise AGP.** It moves together with
+`compileSdk` and the Kotlin version - and AGP 9 removed the `kotlin-android`
+plugin - so an automated bump breaks the build rather than updating it. It is
+raised by hand, against the notes above. The Gradle wrapper used to be listed
+here too, but Dependabot raised it all the same (9.9.1 to 9.9.2, #74) and the
+bump was quiet, so it is no longer excluded. AndroidX and Compose artifacts are
+**grouped** into one PR each, because they are released in step and a
+per-artifact PR could not pass CI on its own.
+
+Renovate runs on Monday mornings (Europe/Berlin) and keeps at most five update
+PRs open, two new ones an hour. Every PR runs three jobs against Maven Central,
+and six at once got a 429 (see [Download retries](#download-retries)). Three
+more exclusions are deliberate. The `java-version: 21` in the workflows is the
+toolchain, not a pin that rots, and moves by hand. `.github/workflows/claude-review.yml` is written by
+the ansible-github playbook, which reverts any edit, so its actions are raised
+in that playbook's template. The devcontainer base image is a rolling tag that
+already gets patches on rebuild, so the only PR Renovate could open there is a
+new JDK or Debian release. The [Dependency Dashboard](https://github.com/drehtuer/ShotgunApp/issues?q=is%3Aissue+%22Dependency+Dashboard%22)
+issue lists everything pending and everything skipped.
 
 **CodeQL scans the workflows as well as the Kotlin.** The workflows hold the
 signing-key handling and the release path, which is where a mistake is least

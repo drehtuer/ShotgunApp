@@ -69,12 +69,16 @@ authoritatively, in the design export itself.
       findings for it (`kotlin:S6474`, `text:S8569`) and they are the only
       security findings left open. Generating
       `gradle/verification-metadata.xml` was measured: 3,745 lines, 536
-      components, 42s. The blocker is not the file, it is that any dependency
-      change invalidates it and Dependabot cannot regenerate it - every weekly
-      Gradle PR would go red until someone regenerated it by hand, against the
-      grouping in `dependabot.yml` that exists to keep those PRs green. Worth
-      revisiting if the dependency set settles. **Until then the two findings
-      want marking won't-fix in SonarCloud**, which needs the project account.
+      components, 42s. The blocker was never the file, it was that any
+      dependency change invalidates it and Dependabot could not regenerate it -
+      every weekly Gradle PR would have gone red until someone regenerated it by
+      hand. Renovate, which does the updates now, changes that premise: it runs
+      `./gradlew --write-verification-metadata sha256 dependencies` on its
+      branch when the file exists. Still to find out before deciding: whether
+      the `dependencies` task alone resolves everything the build checks
+      (lint, the unit-test classpath, plugins), or whether its PRs would still
+      go red on the rest. **Until then the two findings want marking won't-fix
+      in SonarCloud**, which needs the project account.
 - [ ] Consider `actions/attest-build-provenance` on release artifacts. It pairs
       with immutable releases - the release cannot change, and the attestation
       says which workflow and commit produced it - but it is not needed until
@@ -94,8 +98,8 @@ authoritatively, in the design export itself.
       a second framework jar on every cold CI cache. Decide whether that cost is
       worth one branch.
 - [ ] **Lint reports two warnings this repository did not cause:**
-      `AndroidGradlePluginVersion` (a newer AGP is out, and Dependabot should
-      raise it) and `DataExtractionRules` (`allowBackup` is deprecated from
+      `AndroidGradlePluginVersion` (a newer AGP is out; Renovate is told not to
+      raise it, so it is a manual bump) and `DataExtractionRules` (`allowBackup` is deprecated from
       Android 12; the manifest wants `dataExtractionRules`). Neither fails the
       build, but lint is meant to pass clean.
 
