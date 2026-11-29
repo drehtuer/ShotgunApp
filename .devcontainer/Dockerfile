@@ -6,7 +6,7 @@
 # CI builds in `ghcr.io/drehtuer/android`, which is exactly the layers this
 # image starts from, so a red CI build reproduces here. Renovate moves the
 # digest below and the one in the workflows together, in one pull request.
-FROM ghcr.io/drehtuer/android-emulator:latest@sha256:9e4f412aa633464b6cb3165778ccfc694fb5bc95ea8b63da641120c4ab90dd0d
+FROM ghcr.io/drehtuer/android-emulator:latest@sha256:2335595135eb0adb9a5205edfd3dda8f6aaeb038932b42f73f230b7e483f674f
 
 # hadolint ignore=DL3002
 USER root
