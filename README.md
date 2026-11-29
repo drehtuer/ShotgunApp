@@ -7,7 +7,7 @@
 [![Documentation](https://github.com/drehtuer/ShotgunApp/actions/workflows/docs.yml/badge.svg)](https://github.com/drehtuer/ShotgunApp/actions/workflows/docs.yml)
 [![Release](https://github.com/drehtuer/ShotgunApp/actions/workflows/release.yml/badge.svg)](https://github.com/drehtuer/ShotgunApp/actions/workflows/release.yml)
 [![Latest release](https://img.shields.io/github/v/release/drehtuer/ShotgunApp?label=release)](https://github.com/drehtuer/ShotgunApp/releases/latest)
-[![Dependabot](https://img.shields.io/badge/dependabot-enabled-025E8C?logo=dependabot&logoColor=white)](https://github.com/drehtuer/ShotgunApp/blob/main/.github/dependabot.yml)
+[![Renovate](https://img.shields.io/badge/renovate-enabled-1A1F6C?logo=renovatebot&logoColor=white)](https://github.com/drehtuer/ShotgunApp/blob/main/renovate.json5)
 [![Licence](https://img.shields.io/badge/licence-GPL--2.0--or--later-blue)](https://github.com/drehtuer/ShotgunApp/blob/main/LICENSE)
 [![Line coverage](https://img.shields.io/sonar/line_coverage/drehtuer_ShotgunApp/main?server=https%3A%2F%2Fsonarcloud.io&label=line%20coverage)](https://sonarcloud.io/component_measures?id=drehtuer_ShotgunApp&metric=line_coverage)
 [![Branch coverage](https://img.shields.io/sonar/branch_coverage/drehtuer_ShotgunApp/main?server=https%3A%2F%2Fsonarcloud.io&label=branch%20coverage)](https://sonarcloud.io/component_measures?id=drehtuer_ShotgunApp&metric=branch_coverage)

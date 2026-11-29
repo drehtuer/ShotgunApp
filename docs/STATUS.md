@@ -28,6 +28,45 @@ documentation site is live. What is left is a fourth draw mode and polish.
 
 ---
 
+## 2026-11-29 — Renovate takes over the dependency updates
+
+**Outcome: configured on the onboarding branch (#78); not yet seen running.**
+
+`.github/dependabot.yml` is gone; [`renovate.json5`](https://github.com/drehtuer/ShotgunApp/blob/main/renovate.json5)
+replaces it, run by the Renovate GitHub app. It is a translation, not a
+redesign: the same two ecosystems, the same Monday schedule, the same groups
+(`androidx`, `compose`, `kotlin-toolchain`, one for all actions), AGP still
+excluded, `chore:` and `ci:` as the commit prefixes. Dependabot keeps the
+alerts and the security fixes, which are repository settings.
+
+Things that came up in the translation, checked with a local
+`renovate --platform=local --dry-run=lookup` (Renovate 45.4.0):
+
+- **Group order flips.** Dependabot puts a dependency in the *first* group that
+  matches, Renovate applies the *last* rule. `androidx.*` also matches every
+  Compose artifact, so `compose` now has to come after `androidx` to keep
+  them apart.
+- **Majors are split off by default.** Renovate opens a separate PR for a major
+  even inside a group. Dependabot's groups here had no update-type filter, so
+  they kept majors in; `separateMajorMinor: false` on each group keeps that.
+- **Renovate sees more than Dependabot did.** It reads `java-version: 21` out of
+  setup-java and offered JDK 25 in every workflow, and it found the
+  devcontainer's base image. Both are toolchain decisions, so both are
+  disabled. So is `claude-review.yml`, which the ansible-github playbook
+  writes and would revert.
+- **The Gradle wrapper is no longer listed as excluded.** The docs said
+  Dependabot did not raise it, but Dependabot had (9.9.1 to 9.9.2, #74), and the
+  bump was quiet. Renovate proposes 9.9.3, and it runs the wrapper task to do it.
+- **Dependency verification's blocker changes.** Renovate regenerates
+  `gradle/verification-metadata.xml` itself when the file exists, so the TODO
+  item now says what is left to find out, instead of "the bot cannot".
+
+The dry run proposed two PRs: `androidx` (lifecycle 2.11.0 to 2.11.1) and the
+wrapper. Not verified: that the hosted app honours the schedule in practice.
+That shows only once #78 is merged and the Dependency Dashboard issue appears.
+
+---
+
 ## 2026-11-28 — Compose BOM 2026.11.01, and compileSdk 37.1
 
 Dependabot's bump of the Compose BOM from 2026.09.00 to 2026.11.01 (#72)
