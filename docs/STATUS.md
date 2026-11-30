@@ -28,6 +28,18 @@ documentation site is live. What is left is a fourth draw mode and polish.
 
 ---
 
+## 2026-11-30 — The Gradle cache is this repository's own again
+
+Sharing `gradle-cache` with the other Android repositories (entry below) broke
+parallel builds. When one Gradle process wants a cache lock that another holds,
+it asks the holder to release it over UDP on localhost. Each container has its
+own localhost, so a daemon in another app's devcontainer never heard the
+request. The build here waited and failed after 60 s with "Timeout waiting to
+lock", until someone ran `./gradlew --stop` over there. Gradle does not support
+a writable Gradle home shared between containers, so `~/.gradle` is now the
+volume `shotgun-gradle`. Dependencies are downloaded once per repository again.
+`android-user` stays shared.
+
 ## 2026-11-29 — The devcontainer and CI move to the shared build container
 
 **Outcome: the devcontainer builds, tests and lints green and runs the app on
