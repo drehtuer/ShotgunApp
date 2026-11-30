@@ -63,7 +63,7 @@ Two named volumes are **shared with the other Android repositories**:
 
 | Volume | Holds | Why it is a volume |
 | --- | --- | --- |
-| `gradle-cache` | Gradle cache, wrappers | avoids re-resolving, across all the apps |
+| `shotgun-gradle` | Gradle cache, wrappers | avoids re-resolving; this repository's own, as Gradle's lock handoff does not cross containers and a shared cache blocks parallel builds |
 | `android-user` | `~/.android`: the AVD, adb keys, **the SDK's debug keystore** | survives a rebuild |
 
 The debug keystore matters more than it looks: a regenerated one makes

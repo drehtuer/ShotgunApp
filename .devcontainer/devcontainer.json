@@ -13,11 +13,13 @@
   // host user's UID, so files in the workspace stay yours.
   "remoteUser": "builder",
 
-  // The volumes every Android repository shares (BuildContainers README):
-  // the Gradle cache, and ~/.android with the AVD and the SDK's debug key.
+  // This repository's own Gradle cache (not shared: Gradle's lock handoff
+  // does not cross containers, so a shared one blocks parallel builds), and
+  // ~/.android with the AVD and the SDK's debug key, which every Android
+  // repository shares (BuildContainers README).
   // The SDK itself is in the image now, so it needs no volume.
   "mounts": [
-    "source=gradle-cache,target=/home/builder/.gradle,type=volume",
+    "source=shotgun-gradle,target=/home/builder/.gradle,type=volume",
     "source=android-user,target=/home/builder/.android,type=volume"
   ],
 
