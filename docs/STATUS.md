@@ -28,6 +28,24 @@ documentation site is live. What is left is a fourth draw mode and polish.
 
 ---
 
+## 2026-12-02 — Repository hygiene checks with prek
+
+`.pre-commit-config.yaml` holds prek's built-in hooks: whitespace and line
+endings, merge-conflict markers, private keys, shebangs against executable bits,
+and the syntax of the YAML, JSON, TOML and XML files. `prek.yml` runs them on
+every pull request and on `main`; `prek install` makes them the local git hook.
+
+The first run found two files without a proper ending: `LICENSE` ended in a
+blank line and `Theme.kt` had no final newline, both fixed here. It also failed
+on things that are right as they are, which are now excluded instead: the Room
+schemas, which Room rewrites without a final newline on every build, and the
+Claude Design export, which is never hand-edited.
+`.devcontainer/devcontainer.json` failed `check-json` for its comments, so it
+is checked as JSONC. prek is not in the build container yet; install it on the
+host (`uv tool install prek`).
+
+---
+
 ## 2026-11-30 — The Gradle cache is this repository's own again
 
 Sharing `gradle-cache` with the other Android repositories (entry below) broke

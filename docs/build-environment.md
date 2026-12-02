@@ -587,6 +587,7 @@ adb -s <serial> install -r app/build/outputs/apk/debug/Shotgun-debug-*.apk
 | [`release.yml`](https://github.com/drehtuer/ShotgunApp/blob/main/.github/workflows/release.yml) | **a `v*` tag only** | builds and signs the release APK and AAB, drafts the release with them, then publishes it |
 | [`docs.yml`](https://github.com/drehtuer/ShotgunApp/blob/main/.github/workflows/docs.yml) | **a `v*` tag only**, manual | builds the Pages site with Jekyll plus Dokka, and deploys it |
 | [`codeql.yml`](https://github.com/drehtuer/ShotgunApp/blob/main/.github/workflows/codeql.yml) | any PR, push to `main`, weekly | CodeQL over the Kotlin sources and the workflows |
+| [`prek.yml`](https://github.com/drehtuer/ShotgunApp/blob/main/.github/workflows/prek.yml) | any PR, push to `main` | the [prek](https://prek.j178.dev) hooks in [`.pre-commit-config.yaml`](https://github.com/drehtuer/ShotgunApp/blob/main/.pre-commit-config.yaml): whitespace, merge markers, private keys, executable bits, YAML/JSON/TOML/XML syntax. Runs on the runner, not in the build container: it needs no SDK |
 
 **Every job that runs Gradle runs in the build container**
 (`container: ghcr.io/drehtuer/android@sha256:…`), as builder: the same JDK and
