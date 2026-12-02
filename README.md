@@ -160,6 +160,7 @@ Documentation is kept in sync with the implementation - see
 | [`release.yml`](https://github.com/drehtuer/ShotgunApp/blob/main/.github/workflows/release.yml) | a `v*` tag only | builds and signs the APK and AAB, drafts the release with them, then publishes it |
 | [`docs.yml`](https://github.com/drehtuer/ShotgunApp/blob/main/.github/workflows/docs.yml) | a `v*` tag, manual | builds the GitHub Pages site with Jekyll (these documents + Dokka API docs) |
 | [`codeql.yml`](https://github.com/drehtuer/ShotgunApp/blob/main/.github/workflows/codeql.yml) | any PR, push to `main`, weekly | CodeQL over the Kotlin sources and the workflows |
+| [`prek.yml`](https://github.com/drehtuer/ShotgunApp/blob/main/.github/workflows/prek.yml) | any PR, push to `main` | the [prek](https://prek.j178.dev) hygiene hooks in `.pre-commit-config.yaml`: whitespace, merge markers, private keys, executable bits, YAML/JSON/TOML/XML syntax. `prek install` makes them the git hook |
 
 Reports are uploaded as artifacts, including on failure.
 
