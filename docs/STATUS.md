@@ -28,6 +28,31 @@ documentation site is live. What is left is a fourth draw mode and polish.
 
 ---
 
+## 2026-12-06 — The workflows are linted: actionlint and zizmor
+
+Two more prek hooks, pinned by commit with Renovate's `# frozen:` comment:
+actionlint (workflow syntax, expressions, the shell in `run:` blocks) and
+zizmor (workflow security). `renovate.json5` now turns on Renovate's
+`pre-commit` manager, which moves those pins, and
+`helpers:pinGitHubActionDigests`.
+
+zizmor's first run had 22 findings, all fixed rather than silenced:
+`actions/*` and `github/*` were still on tags (18), now on SHAs with the
+release they pointed at that day - no upgrades; the Gradle cache in
+`release.yml` and `docs.yml` (2), now off there; the tag name expanded into
+the `gh release edit` script as an expression (1), now read from
+`$GITHUB_REF_NAME`; and
+`softprops/action-gh-release` (1), replaced by `gh release create --draft`,
+which also deletes a draft left by an earlier failed run of the same tag first.
+Every checkout sets `persist-credentials: false` too. Details in
+[`build-environment.md`](build-environment.md#workflow-hardening).
+
+*Not verified:* none of the changed workflows has run yet. The release path in
+particular (`gh release create` in the container, the cold Gradle build) is
+only checked by actionlint, zizmor and reading it; the next tag is its test.
+
+---
+
 ## 2026-12-02 — Repository hygiene checks with prek
 
 `.pre-commit-config.yaml` holds prek's built-in hooks: whitespace and line
