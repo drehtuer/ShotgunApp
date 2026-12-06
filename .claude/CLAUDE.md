@@ -119,10 +119,12 @@ required:
 ### Static checks
 
 ```bash
-./gradlew assembleDebug lint
+./gradlew assembleDebug ktlintCheck detekt lint
 ```
 
-`lint` is the static analysis gate. It must pass clean. If a warning is a
+ktlint, detekt and `lint` are the static analysis gate. They must pass clean
+(findings from before they were switched on are in baseline files - see
+`docs/build-environment.md`, "Static analysis"). If a warning is a
 genuine false positive, suppress it *narrowly* with `tools:ignore` or
 `@Suppress` plus a comment saying why - never disable the check globally.
 
@@ -202,7 +204,7 @@ adb -s <serial> install -r app/build/outputs/apk/debug/Shotgun-debug-*.apk
 
 ## Before opening the PR
 
-- [ ] `./gradlew assembleDebug lint` clean
+- [ ] `./gradlew assembleDebug ktlintCheck detekt lint` clean
 - [ ] `./gradlew testDebugUnitTest` green, with tests for the code you added
 - [ ] Ran on the emulator; checked light and dark
 - [ ] Ran on the phone if you touched multi-touch, haptics or timing

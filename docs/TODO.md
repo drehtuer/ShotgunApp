@@ -97,11 +97,19 @@ authoritatively, in the design export itself.
       needs a test with `@Config(sdk = [28])`, which makes Robolectric download
       a second framework jar on every cold CI cache. Decide whether that cost is
       worth one branch.
-- [ ] **Lint reports two warnings this repository did not cause:**
-      `AndroidGradlePluginVersion` (a newer AGP is out; Renovate is told not to
-      raise it, so it is a manual bump) and `DataExtractionRules` (`allowBackup` is deprecated from
-      Android 12; the manifest wants `dataExtractionRules`). Neither fails the
-      build, but lint is meant to pass clean.
+- [ ] **Lint's baseline holds one warning:** `DataExtractionRules`
+      (`allowBackup` is deprecated from Android 12; the manifest wants
+      `dataExtractionRules`). It is recorded in `app/lint-baseline.xml` since
+      warnings became errors, so it does not fail the build, but lint is meant
+      to pass clean. (`AndroidGradlePluginVersion`, the other warning listed
+      here before, is now switched off - see
+      [`build-environment.md`](build-environment.md), "Static analysis"; AGP
+      stays a manual bump.)
+- [ ] **Work the ktlint and detekt baselines down.** `app/ktlint-baseline.xml`
+      (180 findings) and `app/detekt-baseline.xml` (110) record what the code
+      had when the two tools were added. Formatting a file as it is touched
+      empties the first; the second needs real refactoring (magic numbers,
+      long functions) and is a decision per finding.
 
 ## Settled, so they are not open
 

@@ -321,7 +321,8 @@ adb exec-out run-as de.drehtuer.shotgun cat databases/shotgun.db > shotgun.db
 Two layers run without a device, one needs one.
 
 ```bash
-./gradlew lint                   # static analysis
+./gradlew ktlintCheck detekt lint   # static analysis
+./gradlew ktlintFormat           # fix what ktlint can fix itself
 ./gradlew testDebugUnitTest      # JVM unit tests
 ./gradlew connectedDebugAndroidTest   # instrumented, needs emulator or phone
 ```
@@ -336,6 +337,44 @@ Lint must pass clean. Suppress a genuine false positive *narrowly*, with
 
 There is one standing false positive: `R.mipmap.ic_launcher_round` is reported
 unused, but it is referenced from the manifest's `android:roundIcon`.
+
+### Static analysis
+
+Three tools, set up in the root
+[`build.gradle.kts`](https://github.com/drehtuer/ShotgunApp/blob/main/build.gradle.kts)
+and all run by CI:
+
+- **ktlint** (the `org.jlleitschuh.gradle.ktlint` plugin) checks formatting,
+  with the style in
+  [`.editorconfig`](https://github.com/drehtuer/ShotgunApp/blob/main/.editorconfig).
+- **detekt** checks complexity, likely bugs and naming: its default rules plus
+  the overrides in
+  [`config/detekt/detekt.yml`](https://github.com/drehtuer/ShotgunApp/blob/main/config/detekt/detekt.yml).
+  Its own copies of the formatting rules are off there, so that ktlint alone
+  decides on formatting - the two bundle different ktlint versions and would
+  otherwise contradict each other.
+- **Android lint** runs with `warningsAsErrors`, so a warning fails the build
+  like an error.
+
+The one exception to "never disable a check globally" is in that same block:
+`NewerVersionAvailable`, `GradleDependency` and `AndroidGradlePluginVersion`
+are off. They only ask whether something newer than the pinned version has
+been published, so with warnings as errors they would turn a green `main` red
+on a commit that changed nothing. Updates are Renovate's job.
+
+The findings that were already there when the tools were switched on are
+recorded in baseline files beside `app/build.gradle.kts`
+(`ktlint-baseline.xml`, `detekt-baseline.xml`, `lint-baseline.xml`) and are
+not reported again; anything new fails the build. Lint's baseline holds the
+`DataExtractionRules` warning from [`TODO.md`](TODO.md). Fix what a baseline
+lists and then shrink it (`ktlintGenerateBaseline`, `detektBaseline`, `updateLintBaseline`), but
+never regenerate one to make a new finding go away.
+
+ktlint matches its baseline by line and column, so editing a file that still
+has baselined findings moves them and they are reported as new. Format that
+file then (`./gradlew ktlintFormat`, and by hand what it cannot fix) and run
+`./gradlew ktlintGenerateBaseline`, which drops its entries: formatting a file
+as you touch it is how the baseline empties.
 
 ### Coverage
 
@@ -583,7 +622,7 @@ adb -s <serial> install -r app/build/outputs/apk/debug/Shotgun-debug-*.apk
 
 | Workflow | Trigger | Does |
 | --- | --- | --- |
-| [`pr.yml`](https://github.com/drehtuer/ShotgunApp/blob/main/.github/workflows/pr.yml) | **any** pull request, push to `main` | builds debug, then unit tests and lint |
+| [`pr.yml`](https://github.com/drehtuer/ShotgunApp/blob/main/.github/workflows/pr.yml) | **any** pull request, push to `main` | builds debug, then unit tests and the static analysis (ktlint, detekt, lint) |
 | [`release.yml`](https://github.com/drehtuer/ShotgunApp/blob/main/.github/workflows/release.yml) | **a `v*` tag only** | builds and signs the release APK and AAB, drafts the release with them, then publishes it |
 | [`docs.yml`](https://github.com/drehtuer/ShotgunApp/blob/main/.github/workflows/docs.yml) | **a `v*` tag only**, manual | builds the Pages site with Jekyll plus Dokka, and deploys it |
 | [`codeql.yml`](https://github.com/drehtuer/ShotgunApp/blob/main/.github/workflows/codeql.yml) | any PR, push to `main`, weekly | CodeQL over the Kotlin sources and the workflows |
