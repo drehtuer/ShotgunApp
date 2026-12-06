@@ -587,7 +587,7 @@ adb -s <serial> install -r app/build/outputs/apk/debug/Shotgun-debug-*.apk
 | [`release.yml`](https://github.com/drehtuer/ShotgunApp/blob/main/.github/workflows/release.yml) | **a `v*` tag only** | builds and signs the release APK and AAB, drafts the release with them, then publishes it |
 | [`docs.yml`](https://github.com/drehtuer/ShotgunApp/blob/main/.github/workflows/docs.yml) | **a `v*` tag only**, manual | builds the Pages site with Jekyll plus Dokka, and deploys it |
 | [`codeql.yml`](https://github.com/drehtuer/ShotgunApp/blob/main/.github/workflows/codeql.yml) | any PR, push to `main`, weekly | CodeQL over the Kotlin sources and the workflows |
-| [`prek.yml`](https://github.com/drehtuer/ShotgunApp/blob/main/.github/workflows/prek.yml) | any PR, push to `main` | the [prek](https://prek.j178.dev) hooks in [`.pre-commit-config.yaml`](https://github.com/drehtuer/ShotgunApp/blob/main/.pre-commit-config.yaml): whitespace, merge markers, private keys, executable bits, YAML/JSON/TOML/XML syntax. Runs on the runner, not in the build container: it needs no SDK |
+| [`prek.yml`](https://github.com/drehtuer/ShotgunApp/blob/main/.github/workflows/prek.yml) | any PR, push to `main` | the [prek](https://prek.j178.dev) hooks in [`.pre-commit-config.yaml`](https://github.com/drehtuer/ShotgunApp/blob/main/.pre-commit-config.yaml): whitespace, merge markers, private keys, executable bits, YAML/JSON/TOML/XML syntax, and the workflows themselves - [actionlint](https://github.com/rhysd/actionlint) for syntax, expressions and the shell in `run:` blocks, [zizmor](https://docs.zizmor.sh) for security (see *Workflow hardening*). Runs on the runner, not in the build container: it needs no SDK |
 
 **Every job that runs Gradle runs in the build container**
 (`container: ghcr.io/drehtuer/android@sha256:…`), as builder: the same JDK and
@@ -807,7 +807,7 @@ fixes, which are repository settings rather than a file.
 
 ### Workflow hardening
 
-**Third-party actions are pinned to a full commit SHA**, with the version in a
+**Every action is pinned to a full commit SHA**, with the version in a
 trailing comment:
 
 ```yaml
@@ -817,9 +817,28 @@ uses: gradle/actions/setup-gradle@9c971963bec38e04b3d30dcc455b5382be2fdbfb # v6.
 A tag is a moving pointer that the action's owner can repoint at any commit, so
 `@v6` is a standing instruction to run whatever that account publishes next. A
 SHA cannot move. Renovate updates these in place - it rewrites both the SHA
-and the comment - so pinning costs nothing in maintenance. `actions/*` and
-`github/*` are left on tags: they are GitHub's own, published from the same
-platform that runs them.
+and the comment - so pinning costs nothing in maintenance, and
+`helpers:pinGitHubActionDigests` in `renovate.json5` pins any action that is
+added by tag. GitHub's own `actions/*` and `github/*` used to be left on tags;
+zizmor makes no exception for them, and neither does this repository any more.
+
+The workflows are checked for this and the rest by two prek hooks:
+[actionlint](https://github.com/rhysd/actionlint) for syntax, expressions and
+the shell in `run:` blocks, and [zizmor](https://docs.zizmor.sh) for security.
+What zizmor asked for, beyond the pins:
+
+- **No credentials left in `.git`.** Every `actions/checkout` sets
+  `persist-credentials: false`. No job pushes with git; the release goes
+  through `gh` and `GH_TOKEN`.
+- **No Gradle cache in what is published.** `release.yml` and the `api` job of
+  `docs.yml` run `setup-gradle` with `cache-disabled: true`: a cache is shared
+  between runs, and an entry another run wrote must not end up in a signed,
+  immutable release. Those builds download what the tag asks for.
+- **No expressions inside `run:`.** A value such as the tag name goes in
+  through `env:` (or is read from the runner's own variables) and the script
+  reads the variable, so it is never pasted into the shell as code.
+- **The release is drafted with `gh release create`**, which the build
+  container already has, rather than a third-party action.
 
 Pinning does have one cost, and it was paid on 2026-09-19: **a pin holds a
 broken version just as firmly as a good one.** Google removed the obsolete

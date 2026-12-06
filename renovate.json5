@@ -11,7 +11,19 @@
 // outside the schedule below.
 {
   $schema: 'https://docs.renovatebot.com/renovate-schema.json',
-  extends: ['config:recommended'],
+  extends: [
+    'config:recommended',
+    // Actions are referenced by commit SHA with the release as a comment,
+    // which zizmor requires (.pre-commit-config.yaml). Renovate pins any
+    // action added by tag and moves SHA and comment together.
+    'helpers:pinGitHubActionDigests',
+  ],
+
+  // Off by default in Renovate. Updates the remote hooks in
+  // .pre-commit-config.yaml (actionlint, zizmor); the builtin ones need none.
+  'pre-commit': {
+    enabled: true,
+  },
 
   // Monday morning, before anything else is in flight. The app runs every few
   // hours, so the window has to be wide enough for at least one run to land in

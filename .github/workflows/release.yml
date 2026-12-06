@@ -22,10 +22,17 @@ jobs:
       # setup-gradle does not cache. Naming it makes the two agree.
       GRADLE_USER_HOME: /home/builder/.gradle
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
+      # No Gradle cache. A cache is shared across workflow runs, so a poisoned
+      # entry would be built into a signed, immutable release; this build
+      # starts from nothing and downloads what the tag asks for.
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-disabled: true
 
       # The artifacts are named from `appVersion` in the build file, not from
       # the tag. If the two disagree, a v0.2.0 release would carry files called
@@ -102,20 +109,27 @@ jobs:
 
       # Assets are attached to a *draft*. A release becomes immutable when it
       # is published, and assets cannot be added afterwards, so the upload has
-      # to finish first.
+      # to finish first. `gh` rather than a third-party action: it is in the
+      # container already and does the same in one line.
       - name: Draft the release
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
-        with:
-          draft: true
-          generate_release_notes: true
-          files: artifacts/*
-          fail_on_unmatched_files: true
-
-      # Publishing seals it, and is what triggers the documentation workflow.
-      - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
           # Named explicitly rather than read from the checkout's remote,
           # which in a container job is one more thing to go wrong.
           GH_REPO: ${{ github.repository }}
-        run: gh release edit "${{ github.ref_name }}" --draft=false
+        run: |
+          set -euo pipefail
+          # A draft left by an earlier, failed run of this tag is replaced; the
+          # tag itself stays. A published release is not touched: create fails.
+          if [ "$(gh release view "$GITHUB_REF_NAME" --json isDraft -q .isDraft 2>/dev/null)" = "true" ]; then
+            gh release delete "$GITHUB_REF_NAME" --yes
+          fi
+          gh release create "$GITHUB_REF_NAME" artifacts/* \
+            --draft --verify-tag --generate-notes --title "$GITHUB_REF_NAME"
+
+      # Publishing seals it, and is what triggers the documentation workflow.
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release edit "$GITHUB_REF_NAME" --draft=false
