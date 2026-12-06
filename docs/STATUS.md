@@ -21,10 +21,34 @@ documentation site is live. What is left is a fourth draw mode and polish.
 | Draw history database, settings persistence | done |
 | Identity: name, logo, launcher icon | done |
 | Devcontainer: SDK, emulator, adb over Wi-Fi | done, on the shared build container |
-| CI: build, unit tests, lint, coverage to SonarQube | done |
+| CI: build, unit tests, ktlint, detekt, lint, coverage to SonarQube | done |
 | Release: signed artifacts on a `v*` tag | `v0.1.4` published |
 | Documentation site | live at [drehtuer.github.io/ShotgunApp](https://drehtuer.github.io/ShotgunApp/) |
 | COLOURS draw mode | not started - blocked on one decision |
+
+---
+
+## 2026-12-06 — ktlint and detekt, and lint warnings as errors
+
+The static analysis now matches the other Android repositories: ktlint
+(`org.jlleitschuh.gradle.ktlint` 14.2.0) and detekt 1.23.8 with
+`detekt-formatting`, both in the version catalog and applied from the root
+`build.gradle.kts`, and Android lint with `warningsAsErrors`. CI's static
+analysis job runs `ktlintCheck detekt lintDebug`.
+
+The code had never seen either tool, so the first run found 180 ktlint and 110
+detekt findings (52 of them `MagicNumber`). They are recorded in baselines
+beside `app/build.gradle.kts` rather than fixed here: reformatting every file in
+one go would bury any real change under it. ktlint uses the Android Studio
+style, the one the code was written in; `ktlint_official` would have reported
+645. With warnings as errors, lint's one remaining warning,
+`DataExtractionRules`, is in `app/lint-baseline.xml`; the three "a newer
+version exists" checks are off (see `build-environment.md`, "Static analysis",
+for why that is the exception to never disabling a check globally).
+
+Verified in the build container: `./gradlew ktlintCheck detekt lintDebug
+testDebugUnitTest` passes with the baselines. Not verified: nothing about the
+app's behaviour changed, so it was not run on the emulator or the phone.
 
 ---
 
