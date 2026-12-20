@@ -30,7 +30,7 @@ jobs:
     name: Generate API documentation
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/drehtuer/android:latest@sha256:d946bd165998cb1a956f767209cac803480d3f8066ad2aafda46347e1f5ffb8a
+      image: ghcr.io/drehtuer/android:latest@sha256:a41b00b17442e50f622faeda3d2f62a13bda4de1c26750aed68fe6d5c96a84c4
     env:
       # Java takes user.home from /etc/passwd (/home/builder), not from the
       # job's HOME (/github/home), so Gradle would use a directory
