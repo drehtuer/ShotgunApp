@@ -39,7 +39,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
       # Optional: the dev signing key, held as a repository secret. Absent it,
       # the build falls back to the SDK's own debug key and still succeeds.
@@ -97,7 +97,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
       # Runs the tests and the JaCoCo report in one go: the coverage task
       # depends on the test task, so asking for both does not run them twice.
@@ -168,7 +168,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
       # ktlint and detekt, then Android Lint. --continue so one failing tool
       # does not hide what the others found (docs/build-environment.md,
