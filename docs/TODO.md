@@ -26,6 +26,19 @@ authoritatively, in the design export itself.
 
 ## Infrastructure
 
+- [ ] **Kotlin is held below 2.4.30 until CodeQL supports it.** CodeQL 2.27.7
+      refuses Kotlin 2.5.0 and fails the code-scanning build, so
+      `renovate.json5` caps `org.jetbrains.kotlin*` at `<2.4.30`. When a CodeQL
+      release supports Kotlin 2.5, lift the cap and let Renovate raise Kotlin
+      and the Compose compiler plugin together. Background in
+      [`build-environment.md`](build-environment.md), "Security".
+- [ ] **`lint` can race the release KSP output.** One `./gradlew assembleDebug
+      ktlintCheck detekt lint testDebugUnitTest assembleRelease` failed
+      `lintAnalyzeDebugUnitTest` / `lintAnalyzeDebugAndroidTest` with a missing
+      `generated/ksp/release/.../DrawDao_Impl.kt`; the same tasks passed when
+      run as separate commands. Probably a lint task reading KSP output it does
+      not declare a dependency on. Unconfirmed whether it happens on `main` or
+      on a clean tree; CI runs `lintDebug` and is not affected.
 
 - [ ] **The devcontainer JDK path is unverified in the editor.**
       `devcontainer.json` points the Java extension at the build container's

@@ -9,13 +9,13 @@ How to build, test and run Shotgun!. The short version lives in
 | | Version | Note |
 | --- | --- | --- |
 | AGP | 9.4.0 | |
-| Gradle | 9.9.2 | via the wrapper |
-| Kotlin / Compose plugin | 2.4.21 | |
+| Gradle | 9.9.4 | via the wrapper |
+| Kotlin / Compose plugin | 2.4.21 | held below 2.4.30 for CodeQL - see [Security](#security) |
 | JDK | 21 | |
 | compileSdk | 37.1 | `release(37) { minorApiLevel = 1 }` - Compose 1.13 requires 37.1 |
 | targetSdk | 37 (Android 17) | matches the target phone exactly |
 | minSdk | 26 | |
-| Compose BOM | 2026.11.01 | Compose 1.13 |
+| Compose BOM | 2026.12.00 | Compose 1.13 |
 
 **AGP 9 has built-in Kotlin support, so there is deliberately no
 `kotlin-android` plugin.** Adding it fails the build with *"no longer required
@@ -947,6 +947,16 @@ contributes nothing. The second attempt failed exactly this way: `39 actionable
 tasks: 22 executed, 17 from cache`, `BUILD SUCCESSFUL`, and an empty database -
 the same "could not process any code" error as a wrong build mode, from a
 completely different cause.
+
+**CodeQL caps the Kotlin version.** Because it hooks into the compiler, it
+refuses a Kotlin newer than it was built for, and fails the build rather than
+skipping the code: Kotlin 2.5.0 stopped `compileDebugKotlin` with "Kotlin
+version 2.5.0 is too recent. CodeQL currently supports versions below 2.4.30"
+on CodeQL 2.27.7, the newest release at the time ([#112](https://github.com/drehtuer/ShotgunApp/pull/112)). So `renovate.json5`
+holds `org.jetbrains.kotlin*` below 2.4.30; patch releases under the cap still
+come through. Raise the bound - and `kotlin` in the version catalog - once a
+CodeQL release supports the newer Kotlin. The Compose compiler plugin shares
+the `kotlin` version, so it is held with it.
 
 **Code scanning is not a required check**: its findings are advisory, and a
 required one would block unrelated merges on an alert nobody has triaged yet.

@@ -89,6 +89,17 @@
       groupName: 'compose',
       separateMajorMinor: false,
     },
+    // Kotlin is held below 2.4.30 because CodeQL extracts Kotlin by tracing the
+    // compiler and refuses anything newer than it knows: Kotlin 2.5.0 failed
+    // code scanning with "Kotlin version 2.5.0 is too recent. CodeQL currently
+    // supports versions below 2.4.30" (CodeQL 2.27.7, #112). Raise the bound
+    // when a CodeQL release supports the newer Kotlin. Patch releases still
+    // come through, in the compose group above.
+    {
+      matchManagers: ['gradle'],
+      matchPackageNames: ['org.jetbrains.kotlin*'],
+      allowedVersions: '<2.4.30',
+    },
     {
       matchManagers: ['gradle'],
       matchPackageNames: ['com.google.devtools.ksp*', 'org.jetbrains.dokka*'],
