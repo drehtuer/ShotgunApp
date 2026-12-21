@@ -28,6 +28,43 @@ documentation site is live. What is left is a fourth draw mode and polish.
 
 ---
 
+## 2026-12-21 — Compose BOM 2026.12.00, Kotlin held at 2.4.21 for CodeQL
+
+Renovate's `compose` group ([#112](https://github.com/drehtuer/ShotgunApp/pull/112))
+raised the Compose BOM 2026.11.01 → 2026.12.00 (Compose 1.13.0 → 1.13.1,
+Material 3 unchanged at 1.5.0) and Kotlin with the Compose compiler plugin 2.4.21 → 2.5.0. Two checks
+went red:
+
+- **Code scanning failed for good.** CodeQL extracts Kotlin by hooking into the
+  compiler, and stopped `compileDebugKotlin` with "Kotlin version 2.5.0 is too
+  recent. CodeQL currently supports versions below 2.4.30". The workflow was
+  already on the newest CodeQL (action v4.39.7, bundle 2.27.7), so there was
+  nothing to upgrade to.
+- **Static analysis could not resolve the plugin** -
+  `org.jetbrains.kotlin.plugin.compose:2.5.0` "was not found" in Google, Maven
+  Central or the Plugin Portal - while the Build and CodeQL jobs of the same
+  run resolved it a few minutes either side. Most likely a transient repository
+  miss; it went away with 2.5.0 and was not chased further.
+
+The PR keeps the BOM bump and puts Kotlin back to 2.4.21. `renovate.json5` now
+holds `org.jetbrains.kotlin*` below 2.4.30, so the 2.5.0 bump is not proposed
+again until the cap is lifted (open in [`TODO.md`](TODO.md)). The branch was
+rebased onto `main` first. While in the toolchain table, the Gradle version
+there was corrected to 9.9.4: [#110](https://github.com/drehtuer/ShotgunApp/pull/110) raised the wrapper without updating it.
+
+Verified in the devcontainer: `assembleDebug ktlintCheck detekt lint`,
+`testDebugUnitTest` (224 tests, none failing) and `assembleRelease`, all green.
+They first ran as **one** Gradle invocation, and `lintAnalyzeDebugUnitTest` and
+`lintAnalyzeDebugAndroidTest` failed with a `FileNotFoundException` for
+`generated/ksp/release/.../DrawDao_Impl.kt` - lint read the release KSP output
+before anything had generated it. Run as separate commands, as `CLAUDE.md`
+lists them, everything passed. Not chased here; noted in [`TODO.md`](TODO.md).
+Not run on the emulator or the phone: the BOM only moves Compose by a patch
+release, there is no code change, and nothing in multi-touch, haptics or timing
+moved.
+
+---
+
 ## 2026-12-06 — ktlint and detekt, and lint warnings as errors
 
 The static analysis now matches the other Android repositories: ktlint
