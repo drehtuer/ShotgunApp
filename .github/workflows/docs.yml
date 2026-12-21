@@ -46,7 +46,7 @@ jobs:
       # No Gradle cache: what is published should come from the tag alone,
       # not from a cache entry another run wrote (release.yml says the same).
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           cache-disabled: true
 
@@ -106,7 +106,7 @@ jobs:
           cp -r app/build/dokka/html/. site/api/
 
       - name: Upload artifact
-        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: ./site
 
