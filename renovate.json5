@@ -19,12 +19,6 @@
     'helpers:pinGitHubActionDigests',
   ],
 
-  // Off by default in Renovate. Updates the remote hooks in
-  // .pre-commit-config.yaml (actionlint, zizmor); the builtin ones need none.
-  'pre-commit': {
-    enabled: true,
-  },
-
   // Monday morning, before anything else is in flight. The app runs every few
   // hours, so the window has to be wide enough for at least one run to land in
   // it.

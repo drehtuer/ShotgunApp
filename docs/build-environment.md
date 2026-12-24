@@ -350,7 +350,7 @@ and all run by CI:
 - **detekt** checks complexity, likely bugs and naming: its default rules plus
   the overrides in
   [`config/detekt/detekt.yml`](https://github.com/drehtuer/ShotgunApp/blob/main/config/detekt/detekt.yml).
-  Its own copies of the formatting rules are off there, so that ktlint alone
+  Its `detekt-formatting` plugin is not used, so that ktlint alone
   decides on formatting - the two bundle different ktlint versions and would
   otherwise contradict each other.
 - **Android lint** runs with `warningsAsErrors`, so a warning fails the build
