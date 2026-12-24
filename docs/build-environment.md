@@ -362,6 +362,13 @@ are off. They only ask whether something newer than the pinned version has
 been published, so with warnings as errors they would turn a green `main` red
 on a commit that changed nothing. Updates are Renovate's job.
 
+**Do not tune the rules in this repository.** `.editorconfig` and
+`config/detekt/detekt.yml` are written by the
+[ansible-github](https://github.com/drehtuer/ansible-github) playbook, as is
+`.pre-commit-config.yaml`, and its next run overwrites any edit made here.
+Change the template or this repository's settings there; the header of each
+file says where. The baselines and `build.gradle.kts` are this repository's own.
+
 The findings that were already there when the tools were switched on are
 recorded in baseline files beside `app/build.gradle.kts`
 (`ktlint-baseline.xml`, `detekt-baseline.xml`, `lint-baseline.xml`) and are
@@ -864,6 +871,8 @@ zizmor makes no exception for them, and neither does this repository any more.
 The workflows are checked for this and the rest by two prek hooks:
 [actionlint](https://github.com/rhysd/actionlint) for syntax, expressions and
 the shell in `run:` blocks, and [zizmor](https://docs.zizmor.sh) for security.
+Their pins in `.pre-commit-config.yaml` are moved by the ansible-github
+playbook, which writes that file, not by Renovate.
 What zizmor asked for, beyond the pins:
 
 - **No credentials left in `.git`.** Every `actions/checkout` sets

@@ -39,6 +39,13 @@ is overwritten.
   formatting.
 - Renovate's `pre-commit` manager is off again, because ansible-github moves the
   hook pins.
+- The review of [#115](https://github.com/drehtuer/ShotgunApp/pull/115) caught
+  what the shared files alone had left behind: the build still loaded
+  `detekt-formatting` after its overrides were gone, and
+  `build-environment.md` did not say that the files are managed elsewhere. It
+  does now, under "Static analysis".
+
+---
 
 ## 2026-12-21 — Compose BOM 2026.12.00, Kotlin held at 2.4.21 for CodeQL
 
