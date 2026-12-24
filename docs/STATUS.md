@@ -28,6 +28,18 @@ documentation site is live. What is left is a fourth draw mode and polish.
 
 ---
 
+## 2026-12-24 — Linter configuration shared with the other repositories
+
+`.editorconfig`, `.pre-commit-config.yaml` and `config/detekt/detekt.yml` are
+now written by [ansible-github](https://github.com/drehtuer/ansible-github),
+with the same rules in every repository. Changes to them go there; an edit here
+is overwritten.
+
+- The build no longer loads `detekt-formatting`: ktlint alone decides on
+  formatting.
+- Renovate's `pre-commit` manager is off again, because ansible-github moves the
+  hook pins.
+
 ## 2026-12-21 — Compose BOM 2026.12.00, Kotlin held at 2.4.21 for CodeQL
 
 Renovate's `compose` group ([#112](https://github.com/drehtuer/ShotgunApp/pull/112))
